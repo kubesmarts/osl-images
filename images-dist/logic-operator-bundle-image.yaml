@@ -15,9 +15,8 @@
 schema_version: 1
 name: "openshift-serverless-1/logic-operator-bundle"
 description: "OpenShift Serverless Logic Operator Bundle"
-version: "main"
+version: "991.40.0"
 from: "scratch"
-
 labels:
   - name: maintainer
     value: bsig-cloud@redhat.com
@@ -55,16 +54,13 @@ labels:
     value: "true"
   - name: com.redhat.openshift.versions
     value: v4.13
-
 modules:
   repositories:
     - path: modules
   install:
     - name: com.redhat.osl.bundleinstall
-
 packages:
   content_sets_file: content_sets.yaml
-
 osbs:
   configuration:
     container:
@@ -81,4 +77,4 @@ osbs:
   extra_dir: osbs-extra
   repository:
     name: containers/openshift-serverless-1-logic-operator-bundle
-    branch: openshift-serverless-main-rhel-9
+    branch: openshift-serverless-991.40-rhel-9

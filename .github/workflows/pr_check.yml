@@ -1,5 +1,4 @@
 name: "CI :: PR Check"
-
 on:
   pull_request:
     branches: ["**"]
@@ -7,7 +6,6 @@ on:
     paths:
       - 'apps-maven-builder/**'
       - '.github/**'
-
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -16,30 +14,27 @@ jobs:
       KOGITO_RUNTIMES_REPO_URL: "https://github.com/kiegroup/kogito-runtimes"
       KOGITO_APPS_REPO_URL: "https://github.com/kiegroup/kogito-apps"
       KIE_TOOLS_REPO_URL: "https://github.com/kubesmarts/kie-tools"
-      DEPS_BRANCHNAME: "main"
+      DEPS_BRANCHNAME: "999.107.x-prod"
       NIGHTLY: "true"
       NIGHTLY_DEPLOY_FOLDER: "/home/runner/.m2/repository"
+      KOGITO_RUNTIME_version: 999.107.0
     steps:
       - name: "Remove big packages to free space on the VM"
         shell: bash
         run: |
           sudo rm -rf /usr/local/lib/android
           sudo rm -rf /usr/local/.ghcup/
-    
       - name: "Checkout Repository"
         uses: actions/checkout@v6
-
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: 17
-
       - name: Set up Maven
         uses: stCarolas/setup-maven@v5
         with:
           maven-version: 3.9.16
-
       - name: Clone and Build Drools, Runtimes and Apps repositories
         shell: bash
         run: |
@@ -47,7 +42,7 @@ jobs:
           export MAVEN_OPTIONS="-s ${settings_xml}"
           echo "Building Drools, Runtimes and Apps"
           cd ..
-  
+
           echo "::group::Cloning drools branch..."
           echo "git clone --depth 1 --branch  $DEPS_BRANCHNAME $DROOLS_REPO_URL"
           git clone --depth 1 --branch $DEPS_BRANCHNAME $DROOLS_REPO_URL
@@ -56,7 +51,7 @@ jobs:
           cd ..
           rm -rf drools
           echo "::endgroup::"
-  
+
           echo "::group::Cloning kogito-runtimes $DEPS_BRANCHNAME branch..."
           echo "git clone --depth 1 --branch $DEPS_BRANCHNAME $KOGITO_RUNTIMES_REPO_URL"
           git clone --depth 1 --branch $DEPS_BRANCHNAME $KOGITO_RUNTIMES_REPO_URL
@@ -65,7 +60,7 @@ jobs:
           cd ..
           rm -rf kogito-runtimes
           echo "::endgroup::"
-  
+
           echo "::group::Cloning kogito-apps $DEPS_BRANCHNAME branch..."
           echo "git clone --depth 1 --branch $DEPS_BRANCHNAME $KOGITO_APPS_REPO_URL"
           git clone --depth 1 --branch $DEPS_BRANCHNAME $KOGITO_APPS_REPO_URL
@@ -86,7 +81,6 @@ jobs:
           cd ..
           rm -rf kie-tools
           echo "::endgroup::"
-
       - name: Build apps-maven-builder
         shell: bash
         run: |

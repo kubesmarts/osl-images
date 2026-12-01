@@ -18,7 +18,7 @@
 #
 schema_version: 1
 name: "openshift-serverless-1/logic-jobs-service-ephemeral-rhel9"
-version: "main"
+version: "991.40.0"
 from: "registry.access.redhat.com/ubi9/openjdk-17-runtime:1.24"
 description: "Red Hat build of Runtime image for Kogito in memory Jobs Service"
 labels:
@@ -72,7 +72,7 @@ osbs:
   extra_dir: osbs-extra/logic-jobs-service-ephemeral-rhel9
   repository:
     name: containers/openshift-serverless-1-logic-jobs-service-ephemeral
-    branch: openshift-serverless-main-rhel-9
+    branch: openshift-serverless-991.40-rhel-9
 ports:
   - value: 8080
 run:
