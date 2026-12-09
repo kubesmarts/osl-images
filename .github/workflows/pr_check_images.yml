@@ -1,0 +1,211 @@
+name: "CI :: PR Image Build Check"
+
+on:
+  pull_request:
+    branches: ["**"]
+    types: [opened, reopened, ready_for_review, synchronize]
+    paths:
+      - 'images-dist/**'
+      - 'apps-maven-builder/**'
+      - '.github/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CEKIT_VERSION: "4.16.0"
+  KOGITO_VERSION: "111-SNAPSHOT"
+  ARTIFACTS_DIR: "image-artifacts"
+
+jobs:
+  # Builds the Maven artifacts (drools, kogito-runtimes, kogito-apps, kie-tools and apps-maven-builder)
+  # that the images consume, and publishes them once so every image job can reuse them.
+  prerequisites:
+    name: "Prerequisites"
+    runs-on: ubuntu-latest
+    env:
+      DROOLS_REPO_URL: "https://github.com/kiegroup/drools"
+      KOGITO_RUNTIMES_REPO_URL: "https://github.com/kiegroup/kogito-runtimes"
+      KOGITO_APPS_REPO_URL: "https://github.com/kiegroup/kogito-apps"
+      KIE_TOOLS_REPO_URL: "https://github.com/kubesmarts/kie-tools"
+      DEPS_BRANCHNAME: "main"
+      NIGHTLY: "true"
+      NIGHTLY_DEPLOY_FOLDER: "/home/runner/.m2/repository"
+    steps:
+      - name: "Remove big packages to free space on the VM"
+        shell: bash
+        run: |
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /usr/local/.ghcup/
+          sudo rm -rf /usr/share/dotnet
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: "temurin"
+          java-version: 17
+
+      - name: Set up Maven
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: 3.9.16
+
+      - name: Clone and Build Drools, Runtimes, Apps and KIE Tools repositories
+        shell: bash
+        run: |
+          settings_xml=$(realpath .github/supporting_files/pr_check_settings.xml)
+          export MAVEN_OPTIONS="-s ${settings_xml}"
+          cd ..
+
+          for repo in "drools|$DROOLS_REPO_URL" \
+                      "kogito-runtimes|$KOGITO_RUNTIMES_REPO_URL" \
+                      "kogito-apps|$KOGITO_APPS_REPO_URL"; do
+            name="${repo%%|*}"
+            url="${repo#*|}"
+            echo "::group::Cloning and building ${name} ${DEPS_BRANCHNAME} branch..."
+            git clone --depth 1 --branch "$DEPS_BRANCHNAME" "$url"
+            (cd "$name" && mvn clean install -B -Dquickly -DskipTests -DskipITs -Dproductized)
+            rm -rf "$name"
+            echo "::endgroup::"
+          done
+
+          echo "::group::Cloning and building kie-tools ${DEPS_BRANCHNAME} branch..."
+          git clone --depth 1 --branch "$DEPS_BRANCHNAME" "$KIE_TOOLS_REPO_URL"
+          cd kie-tools
+          mkdir ./packages/maven-base/.mvn
+          echo "-Dversion.org.kie.kogito=${KOGITO_VERSION}" > "./packages/maven-base/.mvn/maven.config"
+          echo "--no-snapshot-updates" >> "./packages/maven-base/.mvn/maven.config"
+          mvn clean install -B -Dquickly -DskipTests -DskipITs -Dproductized
+          cd ..
+          rm -rf kie-tools
+          echo "::endgroup::"
+
+      - name: Build apps-maven-builder
+        shell: bash
+        run: |
+          settings_xml=$(realpath .github/supporting_files/pr_check_settings.xml)
+          export MAVEN_OPTIONS="-s ${settings_xml}"
+          mvn -B -f apps-maven-builder clean install
+
+      - name: Collect image artifacts
+        shell: bash
+        run: |
+          # <cekit artifact name used in the module.yaml files> -> <path in the local Maven repository>
+          declare -A artifacts=(
+            ["data-index-service-inmemory-image-build.zip"]="org/kie/kogito/data-index-service-inmemory/${KOGITO_VERSION}/data-index-service-inmemory-${KOGITO_VERSION}-image-build.zip"
+            ["data-index-service-postgresql-image-build.zip"]="org/kie/kogito/data-index-service-postgresql/${KOGITO_VERSION}/data-index-service-postgresql-${KOGITO_VERSION}-image-build.zip"
+            ["kogito-data-index-webapp-image-build.zip"]="org/apache/kie/kogito/kogito-data-index-webapp/${KOGITO_VERSION}/kogito-data-index-webapp-${KOGITO_VERSION}-image-build.zip"
+            ["jobs-service-inmemory-image-build.zip"]="org/kie/kogito/jobs-service-inmemory/${KOGITO_VERSION}/jobs-service-inmemory-${KOGITO_VERSION}-image-build.zip"
+            ["jobs-service-postgresql-image-build.zip"]="org/kie/kogito/jobs-service-postgresql/${KOGITO_VERSION}/jobs-service-postgresql-${KOGITO_VERSION}-image-build.zip"
+            ["kogito-jobs-service-webapp-image-build.zip"]="org/apache/kie/kogito/kogito-jobs-service-webapp/${KOGITO_VERSION}/kogito-jobs-service-webapp-${KOGITO_VERSION}-image-build.zip"
+            ["db-migrator-tool-image-build.zip"]="org/kie/kogito/kogito-db-migrator-tool/${KOGITO_VERSION}/kogito-db-migrator-tool-${KOGITO_VERSION}-image-build.zip"
+            ["sonataflow-management-console-webapp-image-build.zip"]="org/apache/kie/sonataflow/sonataflow-management-console-webapp/${KOGITO_VERSION}/sonataflow-management-console-webapp-${KOGITO_VERSION}-image-build.zip"
+            ["kogito-builder-quarkus-app-image-build.zip"]="com/redhat/osl/osl-builder-quarkus-app/${KOGITO_VERSION}/osl-builder-quarkus-app-${KOGITO_VERSION}-image-build.zip"
+            ["kogito-builder-maven-repository-image-build.zip"]="com/redhat/osl/osl-builder-maven-repository/${KOGITO_VERSION}/osl-builder-maven-repository-${KOGITO_VERSION}-image-build.zip"
+            ["kogito-devmode-quarkus-app-image-build.zip"]="com/redhat/osl/osl-devmode-quarkus-app/${KOGITO_VERSION}/osl-devmode-quarkus-app-${KOGITO_VERSION}-image-build.zip"
+            ["kogito-devmode-maven-repository-image-build.zip"]="com/redhat/osl/osl-devmode-maven-repository/${KOGITO_VERSION}/osl-devmode-maven-repository-${KOGITO_VERSION}-image-build.zip"
+          )
+          mkdir -p "${ARTIFACTS_DIR}"
+          for name in "${!artifacts[@]}"; do
+            src="${HOME}/.m2/repository/${artifacts[$name]}"
+            if [ ! -f "${src}" ]; then
+              echo "::error::Missing artifact ${src}"
+              exit 1
+            fi
+            cp -v "${src}" "${ARTIFACTS_DIR}/${name}"
+          done
+
+      - name: Upload image artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-artifacts
+          path: ${{ env.ARTIFACTS_DIR }}/*.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  # One job (and therefore one PR check) per image descriptor.
+  build-image:
+    name: "Build ${{ matrix.image }}"
+    needs: prerequisites
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: logic-data-index-ephemeral-rhel9-image
+            artifacts: "data-index-service-inmemory-image-build.zip kogito-data-index-webapp-image-build.zip"
+          - image: logic-data-index-postgresql-rhel9-image
+            artifacts: "data-index-service-postgresql-image-build.zip kogito-data-index-webapp-image-build.zip"
+          - image: logic-db-migrator-tool-rhel9-image
+            artifacts: "db-migrator-tool-image-build.zip"
+          - image: logic-jobs-service-ephemeral-rhel9-image
+            artifacts: "jobs-service-inmemory-image-build.zip kogito-jobs-service-webapp-image-build.zip"
+          - image: logic-jobs-service-postgresql-rhel9-image
+            artifacts: "jobs-service-postgresql-image-build.zip kogito-jobs-service-webapp-image-build.zip"
+          - image: logic-management-console-rhel9-image
+            artifacts: "sonataflow-management-console-webapp-image-build.zip"
+          - image: logic-operator-bundle-image
+            artifacts: ""
+          - image: logic-swf-builder-rhel9-image
+            artifacts: "kogito-builder-quarkus-app-image-build.zip kogito-builder-maven-repository-image-build.zip"
+          - image: logic-swf-devmode-rhel9-image
+            artifacts: "kogito-devmode-quarkus-app-image-build.zip kogito-devmode-maven-repository-image-build.zip"
+    steps:
+      - name: "Remove big packages to free space on the VM"
+        shell: bash
+        run: |
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /usr/local/.ghcup/
+          sudo rm -rf /usr/share/dotnet
+
+      - name: "Checkout Repository"
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Cekit
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "cekit==${CEKIT_VERSION}" docker "setuptools<81"
+          cekit --version
+
+      - name: Download image artifacts
+        if: ${{ matrix.artifacts != '' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: image-artifacts
+          path: ${{ env.ARTIFACTS_DIR }}
+
+      - name: Build image with Cekit
+        shell: bash
+        working-directory: images-dist
+        env:
+          ARTIFACT_NAMES: ${{ matrix.artifacts }}
+        run: |
+          # The descriptors are written for the OSBS build system. Adjust them in-flight with overrides only,
+          # the files in the repository are never modified:
+          #  - content_sets_file: null -> Cekit would otherwise request an ODCS compose (Kerberos, Red Hat
+          #    infrastructure only). Without it, the base image repositories are used.
+          #  - artifacts -> replace the productized artifacts (and md5) with the ones built by the prerequisites job.
+          overrides=(--overrides '{"packages": {"content_sets_file": null}}')
+          for name in ${ARTIFACT_NAMES}; do
+            file="${GITHUB_WORKSPACE}/${ARTIFACTS_DIR}/${name}"
+            md5=$(md5sum "${file}" | cut -d' ' -f1)
+            echo "Adding ${file} to the Cekit cache (md5: ${md5})"
+            cekit-cache add --md5="${md5}" "${file}"
+            overrides+=(--overrides "artifacts: [{name: ${name}, md5: ${md5}}]")
+          done
+          # Only x86_64 is built for now
+          cekit --descriptor "${{ matrix.image }}.yaml" build "${overrides[@]}" docker --no-squash --platform linux/amd64
