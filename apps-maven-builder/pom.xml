@@ -43,7 +43,7 @@
         <version.maven-failsafe-plugin>3.6.0</version.maven-failsafe-plugin>
         <version.maven-dependency-plugin>3.11.0</version.maven-dependency-plugin>
         <version.maven-compiler-plugin>3.16.0</version.maven-compiler-plugin>
-        <version.brotli4j>1.16.0</version.brotli4j> <!-- Needs to be aligned with same version used on quarkus-bom -->
+        <version.brotli4j>1.24.0</version.brotli4j> <!-- Needs to be aligned with same version used on quarkus-bom -->
 
         <gav.maven-resouces-plugin>org.apache.maven.plugins:maven-resources-plugin:${version.maven-resouces-plugin}</gav.maven-resouces-plugin>
         <gav.maven-install-plugin>org.apache.maven.plugins:maven-install-plugin:${version.maven-install-plugin}</gav.maven-install-plugin>
