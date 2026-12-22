@@ -745,7 +745,7 @@ spec:
                   value: registry.redhat.io/openshift-serverless-1/logic-swf-builder-rhel9@sha256:bcf18b92b8926fccf60ac048f7ef7a4094369d523f6ea6f811c3ebcfe798a4c9
                 - name: RELATED_IMAGE_DEVMODE
                   value: registry.redhat.io/openshift-serverless-1/logic-swf-devmode-rhel9@sha256:0789626ec7fa82cdeae613fb453fe3975eda146d0992253c61d2be6e7ca06a93
-                image: registry.redhat.io/openshift-serverless-1/logic-rhel9-operator@sha256:a5177c1d1eb77d6e1d89062705d417c98d481e0f015763320b7b3b6ad430c6c1
+                image: registry.redhat.io/openshift-serverless-1/logic-rhel9-operator@sha256:ec15e6d390e91b00dfa5e882af9901e40205fb8b916a91b98d0612e87d80666c
                 livenessProbe:
                   httpGet:
                     path: /healthz
