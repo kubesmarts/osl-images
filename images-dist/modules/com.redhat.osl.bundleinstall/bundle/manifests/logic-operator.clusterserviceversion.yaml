@@ -129,7 +129,7 @@ metadata:
     features.operators.openshift.io/token-auth-aws: "false"
     features.operators.openshift.io/token-auth-azure: "false"
     features.operators.openshift.io/token-auth-gcp: "false"
-    olm.skipRange:  '>=1.39.0 <1.39.3'
+    olm.skipRange:  '>=1.39.0 <1.39.4'
     operatorframework.io/suggested-namespace: openshift-serverless-logic
     operators.openshift.io/valid-subscription: '["OpenShift Container Platform", "OpenShift Platform Plus"]'
     operators.operatorframework.io/builder: operator-sdk-v1.35.0
@@ -137,7 +137,7 @@ metadata:
     operators.operatorframework.io/project_layout: go.kubebuilder.io/v4
     repository: https://github.com/kubesmarts/kie-tools
     support: Red Hat
-  name: logic-operator.v1.39.3
+  name: logic-operator.v1.39.4
   namespace: placeholder
 spec:
   apiservicedefinitions: {}
@@ -735,7 +735,7 @@ spec:
                         value: registry.redhat.io/openshift-serverless-1/logic-swf-builder-rhel9@sha256:7048b63c08f90dd7f4179e02082e6d733da1b7a0b246f1168b241bc3126082fd
                       - name: RELATED_IMAGE_DEVMODE
                         value: registry.redhat.io/openshift-serverless-1/logic-swf-devmode-rhel9@sha256:c9b5b0e5a6360fe6cbaafe36aec181be43e3026889ab8c039df21f9fd8ebf8bd
-                    image: registry.redhat.io/openshift-serverless-1/logic-rhel9-operator@sha256:211c3a3bc5d506595892942ab9099a8167e0beb7bb3f1a274edd91b5ebdb9eee
+                    image: registry.redhat.io/openshift-serverless-1/logic-rhel9-operator@sha256:c81551ef562f7534f2f064012f89caa9d55399a22ef0d0e6a6ea54946527fba4
                     livenessProbe:
                       httpGet:
                         path: /healthz
@@ -863,5 +863,5 @@ spec:
   minKubeVersion: 1.23.0
   provider:
     name: Red Hat
-  replaces: logic-operator.v1.39.2
-  version: 1.39.3
+  replaces: logic-operator.v1.39.3
+  version: 1.39.4
