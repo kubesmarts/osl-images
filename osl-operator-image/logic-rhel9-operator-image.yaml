@@ -28,7 +28,7 @@
         image_build_method: imagebuilder
         remote_source:
           repo: https://github.com/kubesmarts/kie-tools
-          ref: ff775779fb59e9875b07393f01b34283012cb84c
+          ref: 05b58d3cee1a159c4e25db7f2d6f97d20dd2f83d
           pkg_managers:
             - gomod
           packages:
